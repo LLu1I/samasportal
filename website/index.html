@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - SAMAS PORTAL</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="css/styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+    <div class="background-circle"></div>
+    <div class="d-flex justify-content-center align-items-center vh-100">
+        <div class="login-container page-fade-in">
+            <h1 class="portal-title animate-item" style="animation-delay: 0.1s">SAMAS PORTAL</h1>
+            <form id="loginForm">
+                <div class="mb-3 animate-item" style="animation-delay: 0.2s">
+                    <input type="text" class="form-control error-field" id="username" placeholder="Username" required>
+                    <small class="text-danger error-message" id="usernameError" style="display: none;"></small>
+                </div>
+                <div class="mb-3 animate-item" style="animation-delay: 0.3s">
+                    <input type="password" class="form-control error-field" id="password" placeholder="Password" required>
+                    <small class="text-danger error-message" id="passwordError" style="display: none;"></small>
+                </div>
+                <button type="submit" class="btn btn-primary login-btn animate-item">Log In</button>
+            </form>
+            <p class="register-text animate-item" style="animation-delay: 0.5s">Haven't registered? <a href="register.html">Register</a></p>
+        </div>
+    </div>
+
+    <script src="js/supabase.js"></script>
+    <script src="js/app.js"></script>
+    <script>
+        // Login functionality
+        document.getElementById('loginForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const username = document.getElementById('username').value.trim();
+            const password = document.getElementById('password').value.trim();
+            
+            // Clear previous errors
+            hideErrors();
+            
+            // Check from Supabase
+            const { data: users, error: usersError } = await supabase
+                .from('users')
+                .select('*')
+                .eq('username', username);
+            
+            const { data: students, error: studentsError } = await supabase
+                .from('students')
+                .select('*')
+                .eq('username', username);
+            
+            // Check in users (admin/teachers)
+            let user = users && users.length > 0 ? users[0] : null;
+            let userType = 'teacher';
+            
+            // If not found in users, check in students
+            if (!user && students && students.length > 0) {
+                user = students[0];
+                userType = 'student';
+            }
+            
+            if (user && user.password === password) {
+                // Store current user session with user type
+                const currentUser = { ...user, type: userType };
+                localStorage.setItem('currentUser', JSON.stringify(currentUser));
+                window.location.href = 'student.html';
+            } else {
+                // Check if username exists
+                const userExists = (users && users.length > 0) || (students && students.length > 0);
+                if (userExists) {
+                    showError('password', 'Password is incorrect');
+                } else {
+                    showError('username', 'Username does not exist');
+                }
+            }
+        });
+        
+        function showError(field, message) {
+            const input = document.getElementById(field);
+            const error = document.getElementById(field + 'Error');
+            input.classList.add('is-invalid');
+            error.textContent = message;
+            error.style.display = 'block';
+        }
+        
+        function hideErrors() {
+            document.querySelectorAll('.error-field').forEach(f => f.classList.remove('is-invalid'));
+            document.querySelectorAll('.error-message').forEach(e => e.style.display = 'none');
+        }
+        
+        // Auto-hide errors after 2 seconds
+        setTimeout(function() {
+            hideErrors();
+        }, 2000);
+    </script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Go Live - Login Page",
+            "type": "LiveServer.launcher",
+            "request": "launch",
+            "file": "${workspaceFolder}/website/index.html",
+            "rootDirectory": "${workspaceFolder}",
+            "openInBrowser": true
+        }
+    ]
+}

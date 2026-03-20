@@ -1,0 +1,21 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "Go Live - Login Page",
+            "type": "LiveServer",
+            "task": "serve",
+            "args": [
+                "--folder",
+                "website",
+                "--file",
+                "index.html"
+            ],
+            "problemMatcher": [],
+            "group": {
+                "kind": "none",
+                "isDefault": true
+            }
+        }
+    ]
+}

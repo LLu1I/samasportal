@@ -1,0 +1,14 @@
+{
+    "liveServer.settings.root": "./website",
+    "liveServer.settings.CustomFile": "index.html",
+    "liveServer.settings.useLocalIp": true,
+    "liveServer.settings.port": 5500,
+    "liveServer.settings.proxy": {
+        "enable": false
+    },
+    "liveServer.settings.https": {
+        "enable": false
+    },
+    "liveServer.settings.ShowOnPorts": [5500],
+    "liveServer.settings.wait": 1000
+}

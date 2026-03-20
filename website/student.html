@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Management - SAMAS PORTAL</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="css/styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+    <div class="container-fluid vh-100" style="background-color: #B2CDE0; position: relative; overflow: hidden;">
+        <!-- Custom Validation Error -->
+        <div class="validation-error" id="validationError">
+            <span class="validation-icon" id="validationIcon">!</span>
+            <span class="validation-message" id="validationMessage"></span>
+        </div>
+        
+        <!-- Custom Confirmation Dialog -->
+        <div class="custom-confirm" id="customConfirm">
+            <div class="confirm-overlay"></div>
+            <div class="confirm-box">
+                <div class="confirm-title">Confirm Delete</div>
+                <div class="confirm-message" id="confirmMessage">Are you sure you want to delete this student?</div>
+                <div class="confirm-buttons">
+                    <button class="confirm-cancel" id="confirmCancel">Cancel</button>
+                    <button class="confirm-delete" id="confirmDelete">Delete</button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Decorative elements -->
+        <div class="decorative-oval"></div>
+        <div class="decorative-oval-middle"></div>
+        <div class="decorative-circle-sidebar"></div>
+        
+        <div class="d-flex" style="height: 100vh; position: relative; z-index: 1;">
+            <!-- Title above sidebar -->
+            <div class="page-title" id="pageTitle">Student Management</div>
+            
+            <!-- Sidebar -->
+            <div class="sidebar">
+                <ul class="sidebar-menu" id="sidebarMenu">
+                    <li id="menuStudent"><a href="javascript:void(0);" onclick="showSection('student')" class="active">Student</a></li>
+                    <li><a href="javascript:void(0);" onclick="showSection('attendance')">Attendance</a></li>
+                    <li><a href="javascript:void(0);" onclick="showSection('report')">Report</a></li>
+                </ul>
+                <div class="sidebar-footer">
+                    <a href="index.html" class="logout-btn" onclick="handleLogout()">Logout</a>
+                </div>
+            </div>
+            
+            <!-- Main Content -->
+            <div class="main-content flex-grow-1">
+                <div class="form-container" style="height: 100%;">
+                    <!-- Student Section -->
+                    <div id="student-section">
+                        <div class="student-form">
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>Student Name</label>
+                                    <input type="text" id="studentName" class="form-control rounded-input" placeholder="Enter student name">
+                                </div>
+                                <div class="form-group">
+                                    <label>Student Email</label>
+                                    <input type="email" id="studentEmail" class="form-control rounded-input" placeholder="Enter student email">
+                                </div>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>Username</label>
+                                    <input type="text" id="studentUsername" class="form-control rounded-input" placeholder="Enter username">
+                                </div>
+                                <div class="form-group">
+                                    <label>Password</label>
+                                    <input type="password" id="studentPassword" class="form-control rounded-input" placeholder="Enter password">
+                                </div>
+                            </div>
+                            <div class="form-actions">
+                                <button type="button" class="add-btn-small" onclick="addStudent()">Add Student</button>
+                            </div>
+                        </div>
+                        
+                        <div id="createdStudents" class="created-students">
+                        </div>
+                    </div>
+                    
+                    <!-- Attendance Section -->
+                    <div id="attendance-section" style="display: none;">
+                        <div class="form-header">
+                            <input type="text" id="attendanceDate" class="form-control rounded-input" readonly>
+                        </div>
+                        <div id="attendanceStudents" class="attendance-students">
+                        </div>
+                        <div class="attendance-save-container">
+                            <button type="button" class="save-attendance-btn" onclick="saveAttendance()">Save Attendance</button>
+                        </div>
+                    </div>
+                    
+                    <!-- Student Attendance Marking Section (Mobile) - Teacher only -->
+                    <div id="student-attendance-section" style="display: none;">
+                        <div class="student-attendance-container">
+                            <div class="student-welcome-header">
+                                <h2 class="welcome-text">Welcome</h2>
+                            </div>
+                            <div class="student-attendance-header">
+                                <h3>Your Attendance</h3>
+                                <p id="studentAttendanceDate"></p>
+                            </div>
+                            <div class="student-attendance-history">
+                                <h4>Your Attendance History</h4>
+                                <div class="attendance-filter-buttons">
+                                    <button type="button" class="filter-btn all-btn" onclick="filterAttendanceHistory('all')">All</button>
+                                    <button type="button" class="filter-btn present-btn" onclick="filterAttendanceHistory('Present')">Present</button>
+                                    <button type="button" class="filter-btn late-btn" onclick="filterAttendanceHistory('Late')">Late</button>
+                                    <button type="button" class="filter-btn absent-btn" onclick="filterAttendanceHistory('Absent')">Absent</button>
+                                </div>
+                                <div id="studentAttendanceHistory" class="history-list"></div>
+                            </div>
+                            <div class="student-logout-btn">
+                                <a href="index.html" class="logout-link" onclick="handleLogout()">Logout</a>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Report Section -->
+                    <div id="report-section" style="display: none;">
+                        <div class="report-cards">
+                            <div class="report-card">
+                                <div class="card-number" id="totalStudentsCount">0</div>
+                                <div class="card-label">Total Students</div>
+                            </div>
+                            <div class="report-card">
+                                <div class="card-number" id="presentCount">0</div>
+                                <div class="card-label">Present</div>
+                            </div>
+                            <div class="report-card">
+                                <div class="card-number" id="absentCount">0</div>
+                                <div class="card-label">Absent</div>
+                            </div>
+                        </div>
+                        <div class="report-inputs">
+                            <div class="report-input-group">
+                                <label class="report-input-label">Report Type</label>
+                                <input type="text" class="report-input" value="Daily Report" readonly>
+                            </div>
+                            <div class="report-input-group">
+                                <label class="report-input-label">Date</label>
+                                <input type="text" class="report-input" id="reportDate" readonly>
+                            </div>
+                            <div class="report-button-group">
+                                <button type="button" class="generate-report-btn" onclick="generateReport()">Generate Report</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hidden Report Print Section -->
+    <div id="printSection" style="display: none;">
+        <div class="print-header">
+            <h1>Daily Attendance Report</h1>
+            <p>Date: <span id="printReportDate"></span></p>
+        </div>
+        <div class="print-summary">
+            <div class="print-summary-box">
+                <div class="print-summary-number" id="printTotalStudents">0</div>
+                <div class="print-summary-label">Total Students</div>
+            </div>
+            <div class="print-summary-box print-present">
+                <div class="print-summary-number" id="printPresentCount">0</div>
+                <div class="print-summary-label">Present</div>
+            </div>
+            <div class="print-summary-box print-absent">
+                <div class="print-summary-number" id="printAbsentCount">0</div>
+                <div class="print-summary-label">Absent</div>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/supabase.js"></script>
+    <script src="js/app.js"></script>
+    <script>
+        // Check if user is logged in
+        const currentUser = JSON.parse(localStorage.getItem('currentUser'));
+        if (!currentUser) {
+            window.location.href = 'index.html';
+        }
+        
+        // Show/hide sections based on user type
+        if (currentUser.type === 'student') {
+            // Hide sidebar for students
+            document.querySelector('.sidebar').style.display = 'none';
+            document.getElementById('pageTitle').style.display = 'none';
+            
+            // Hide teacher-only sections
+            document.getElementById('student-section').style.display = 'none';
+            document.getElementById('menuStudent').style.display = 'none';
+            document.getElementById('report-section').style.display = 'none';
+            document.getElementById('attendance-section').style.display = 'none';
+            document.getElementById('student-attendance-section').style.display = 'block';
+            
+            // Make main content full width
+            document.querySelector('.main-content').style.marginLeft = '0';
+            document.querySelector('.main-content').style.width = '100%';
+            
+            // Update welcome message
+            const welcomeEl = document.querySelector('.welcome-text');
+            if (welcomeEl) {
+                welcomeEl.textContent = 'Welcome, ' + currentUser.name;
+            }
+            
+            // Set today's date
+            const today = new Date();
+            const dateStr = today.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+            document.getElementById('studentAttendanceDate').textContent = dateStr;
+            
+            // Load student attendance history
+            loadStudentAttendanceHistory();
+        }
+        
+        function filterAttendanceForStudent(student) {
+            const attendanceStudents = document.getElementById('attendanceStudents');
+            attendanceStudents.innerHTML = '';
+            
+            const students = JSON.parse(localStorage.getItem('students') || '[]');
+            const studentData = students.find(s => s.id === student.id);
+            
+            if (studentData) {
+                const attendanceItem = createAttendanceElement(studentData);
+                attendanceStudents.appendChild(attendanceItem);
+            }
+        }
+        
+        // Student attendance marking functions
+        function markAttendance(status) {
+            const currentUser = JSON.parse(localStorage.getItem('currentUser'));
+            if (!currentUser || currentUser.type !== 'student') return;
+            
+            const today = new Date().toISOString().split('T')[0];
+            
+            // Get existing attendance records
+            let attendanceRecords = JSON.parse(localStorage.getItem('studentAttendance') || '[]');
+            
+            // Check if already marked today
+            const existingIndex = attendanceRecords.findIndex(r => r.studentId === currentUser.id && r.date === today);
+            
+            if (existingIndex >= 0) {
+                // Update existing record
+                attendanceRecords[existingIndex].status = status;
+                attendanceRecords[existingIndex].timestamp = new Date().toISOString();
+            } else {
+                // Create new record
+                attendanceRecords.push({
+                    studentId: currentUser.id,
+                    studentName: currentUser.name,
+                    date: today,
+                    status: status,
+                    timestamp: new Date().toISOString()
+                });
+            }
+            
+            localStorage.setItem('studentAttendance', JSON.stringify(attendanceRecords));
+            
+            // Show success message
+            showValidationSuccess('Marked as ' + status + '!');
+            
+            // Reload history
+            loadStudentAttendanceHistory();
+        }
+        
+        let currentFilter = 'all';
+        
+        function loadStudentAttendanceHistory(filterStatus = 'all') {
+            const currentUser = JSON.parse(localStorage.getItem('currentUser'));
+            if (!currentUser || currentUser.type !== 'student') return;
+            
+            const historyContainer = document.getElementById('studentAttendanceHistory');
+            const attendanceRecords = JSON.parse(localStorage.getItem('studentAttendance') || '[]');
+            
+            // Filter records for this student
+            let myRecords = attendanceRecords
+                .filter(r => r.studentId === currentUser.id)
+                .sort((a, b) => new Date(b.date) - new Date(a.date));
+            
+            // Apply status filter if not 'all'
+            if (filterStatus !== 'all') {
+                myRecords = myRecords.filter(r => r.status === filterStatus);
+            }
+            
+            if (myRecords.length === 0) {
+                historyContainer.innerHTML = '<p class="no-records">No attendance records yet.</p>';
+                return;
+            }
+            
+            let html = '';
+            myRecords.forEach(record => {
+                const date = new Date(record.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+                const statusClass = record.status.toLowerCase();
+                html += `<div class="history-item">
+                    <div class="history-date">${date}</div>
+                    <div class="history-status ${statusClass}">${record.status}</div>
+                </div>`;
+            });
+            
+            historyContainer.innerHTML = html;
+        }
+        
+        function filterAttendanceHistory(status) {
+            currentFilter = status;
+            
+            // Update button active states
+            const filterButtons = document.querySelectorAll('.attendance-filter-buttons .filter-btn');
+            filterButtons.forEach(btn => {
+                btn.classList.remove('active');
+                if (btn.classList.contains(status + '-btn') || (status === 'all' && btn.classList.contains('all-btn'))) {
+                    btn.classList.add('active');
+                }
+            });
+            
+            // Reload history with filter
+            loadStudentAttendanceHistory(status);
+        }
+        
+        // Handle logout
+        function handleLogout() {
+            localStorage.removeItem('currentUser');
+            window.location.href = 'index.html';
+        }
+        
+        // Global variable to store today's attendance
+        let todayAttendance = [];
+        
+        // Load students on page load
+        document.addEventListener('DOMContentLoaded', async function() {
+            await loadStudents();
+        });
+        
+        async function loadStudents() {
+            const currentUser = JSON.parse(localStorage.getItem('currentUser'));
+            
+            // Get today's attendance from Supabase
+            const today = new Date().toISOString().split('T')[0];
+            if (currentUser && currentUser.type === 'teacher') {
+                const { data: attendanceData } = await supabase
+                    .from('attendance')
+                    .select('*')
+                    .eq('teacher_id', currentUser.id)
+                    .eq('date', today);
+                todayAttendance = attendanceData || [];
+            }
+            
+            // Get students from Supabase filtered by teacher
+            let students = [];
+            if (currentUser && currentUser.type === 'teacher') {
+                const { data } = await supabase
+                    .from('students')
+                    .select('*')
+                    .eq('teacher_id', currentUser.id);
+                students = data || [];
+            }
+            
+            // Update student list in Student section
+            const createdStudents = document.getElementById('createdStudents');
+            createdStudents.innerHTML = '';
+            
+            // Update attendance list
+            const attendanceStudents = document.getElementById('attendanceStudents');
+            attendanceStudents.innerHTML = '';
+            
+            // Update total students count
+            document.getElementById('totalStudentsCount').textContent = students.length;
+            
+            students.forEach(function(student) {
+                // Add to student section
+                const studentAccount = createStudentElement(student);
+                createdStudents.appendChild(studentAccount);
+                
+                // Add to attendance section
+                const attendanceItem = createAttendanceElement(student);
+                attendanceStudents.appendChild(attendanceItem);
+            });
+        }
+        
+        function createStudentElement(student) {
+            const studentAccount = document.createElement('div');
+            studentAccount.className = 'student-account';
+            studentAccount.id = 'student-' + student.id;
+            
+            const usernameDisplay = student.username ? '<div class="student-username-text" style="color: #888; font-size: 12px;">@' + student.username + '</div>' : '';
+            const html = '<div class="student-textbox" contenteditable="false" onblur="this.contentEditable=false">' +
+                '<div class="student-info">' +
+                '<div class="student-name-text">' + student.name + '</div>' +
+                usernameDisplay +
+                '<div class="student-email-text" style="color: #615E5E;">' + student.email + '</div>' +
+                '</div>' +
+                '<div class="textbox-actions">' +
+                '<div class="action-btn edit-btn" onclick="enableEdit(this)">' +
+                '<svg viewBox="0 0 24 24" fill="white">' +
+                '<path d="M6 3H14L19 8V21H6V3Z"/>' +
+                '<path d="M9 14V16H11L16 11L14 9L9 14Z"/>' +
+                '</svg>' +
+                '</div>' +
+                '<div class="action-btn delete-btn" onclick="deleteStudent(' + student.id + ')">' +
+                '<svg viewBox="0 0 24 24" fill="white">' +
+                '<path d="M6 7H18L17 21H7L6 7Z"/>' +
+                '<path d="M9 4H15L16 6H8L9 4Z"/>' +
+                '</svg>' +
+                '</div>' +
+                '</div>' +
+                '</div>';
+            
+            studentAccount.innerHTML = html;
+            return studentAccount;
+        }
+        
+        function createAttendanceElement(student) {
+            const attendanceItem = document.createElement('div');
+            attendanceItem.className = 'attendance-item';
+            attendanceItem.id = 'attendance-' + student.id;
+            
+            // Check if already marked today using global attendance variable
+            const today = new Date().toISOString().split('T')[0];
+            const existingRecord = todayAttendance.find(r => r.student_id === student.id && r.date === today);
+            
+            let html = '<div class="attendance-info">' +
+                '<div class="attendance-name">' + student.name + '</div>' +
+                '<div class="attendance-email" style="color: #615E5E;">' + student.email + '</div>' +
+                '</div>';
+            
+            if (existingRecord) {
+                // Already marked - show status
+                html += '<div class="attendance-buttons">' +
+                    '<div class="status-badge ' + existingRecord.status.toLowerCase() + '">' + existingRecord.status + '</div>' +
+                    '</div>';
+                attendanceItem.dataset.status = existingRecord.status;
+                attendanceItem.style.opacity = '0.6';
+                attendanceItem.style.pointerEvents = 'none';
+            } else {
+                html += '<div class="attendance-buttons">' +
+                    '<button type="button" class="present-btn" onclick="markAttendance(' + student.id + ', ' + "'Present'" + ')">Present</button>' +
+                    '<button type="button" class="late-btn" onclick="markAttendance(' + student.id + ', ' + "'Late'" + ')">Late</button>' +
+                    '<button type="button" class="absent-btn" onclick="markAttendance(' + student.id + ', ' + "'Absent'" + ')">Absent</button>' +
+                    '</div>';
+            }
+            
+            attendanceItem.innerHTML = html;
+            return attendanceItem;
+        }
+        
+        function markAttendance(studentId, status) {
+            const attendanceItem = document.getElementById('attendance-' + studentId);
+            
+            // Check if already locked (after save)
+            if (attendanceItem.classList.contains('locked')) {
+                return;
+            }
+            
+            const presentBtn = attendanceItem.querySelector('.present-btn');
+            const lateBtn = attendanceItem.querySelector('.late-btn');
+            const absentBtn = attendanceItem.querySelector('.absent-btn');
+            
+            // Remove selected class from all buttons
+            presentBtn.classList.remove('selected');
+            lateBtn.classList.remove('selected');
+            absentBtn.classList.remove('selected');
+            
+            // Add selected class to clicked button
+            if (status === 'Present') {
+                presentBtn.classList.add('selected');
+            } else if (status === 'Late') {
+                lateBtn.classList.add('selected');
+            } else {
+                absentBtn.classList.add('selected');
+            }
+            
+            // Store the status in a data attribute for saving later
+            attendanceItem.dataset.status = status;
+            
+            if (status === 'Present') {
+                const presentCount = parseInt(document.getElementById('presentCount').textContent);
+                document.getElementById('presentCount').textContent = presentCount + 1;
+                showValidationSuccess('Student marked as Present!');
+            } else if (status === 'Late') {
+                showValidationSuccess('Student marked as Late!');
+            } else {
+                const absentCount = parseInt(document.getElementById('absentCount').textContent);
+                document.getElementById('absentCount').textContent = absentCount + 1;
+                showValidationSuccess('Student marked as Absent!');
+            }
+        }
+        
+        async function saveAttendance() {
+            const today = new Date().toISOString().split('T')[0];
+            const attendanceItems = document.querySelectorAll('.attendance-item');
+            const currentUser = JSON.parse(localStorage.getItem('currentUser'));
+            
+            let savedCount = 0;
+            
+            for (const item of attendanceItems) {
+                const status = item.dataset.status;
+                if (status) {
+                    const studentId = parseInt(item.id.replace('attendance-', ''));
+                    
+                    // Get student from Supabase
+                    const { data: studentData } = await supabase
+                        .from('students')
+                        .select('*')
+                        .eq('id', studentId)
+                        .eq('teacher_id', currentUser.id)
+                        .single();
+                    
+                    if (studentData) {
+                        // Delete existing attendance for this student on this date
+                        await supabase
+                            .from('attendance')
+                            .delete()
+                            .eq('student_id', studentId)
+                            .eq('date', today)
+                            .eq('teacher_id', currentUser.id);
+                        
+                        // Insert new attendance record
+                        const { error } = await supabase
+                            .from('attendance')
+                            .insert([{
+                                student_id: studentId,
+                                student_name: studentData.name,
+                                teacher_id: currentUser.id,
+                                date: today,
+                                status: status
+                            }]);
+                        
+                        if (!error) {
+                            savedCount++;
+                        }
+                    }
+                }
+            }
+            
+            if (savedCount > 0) {
+                // Lock all attendance items after saving
+                attendanceItems.forEach(function(item) {
+                    if (item.dataset.status) {
+                        item.classList.add('locked');
+                        item.style.opacity = '0.6';
+                        item.style.pointerEvents = 'none';
+                        
+                        // Replace buttons with status badge
+                        const status = item.dataset.status;
+                        const buttonsDiv = item.querySelector('.attendance-buttons');
+                        if (buttonsDiv) {
+                            buttonsDiv.innerHTML = '<div class="status-badge ' + status.toLowerCase() + '">' + status + '</div>';
+                        }
+                    }
+                });
+                
+                showValidationSuccess('Attendance saved successfully!');
+            } else {
+                showValidationError('No attendance marked to save');
+            }
+        }
+        
+        async function addStudent() {
+            const nameInput = document.getElementById('studentName');
+            const emailInput = document.getElementById('studentEmail');
+            const usernameInput = document.getElementById('studentUsername');
+            const passwordInput = document.getElementById('studentPassword');
+            
+            const name = nameInput.value.trim();
+            const email = emailInput.value.trim();
+            const username = usernameInput.value.trim();
+            const password = passwordInput.value.trim();
+            
+            if (name === '' || email === '' || username === '' || password === '') {
+                if (name === '') {
+                    document.getElementById('studentName').classList.add('input-error');
+                } else {
+                    document.getElementById('studentName').classList.remove('input-error');
+                }
+                if (email === '') {
+                    document.getElementById('studentEmail').classList.add('input-error');
+                } else {
+                    document.getElementById('studentEmail').classList.remove('input-error');
+                }
+                if (username === '') {
+                    document.getElementById('studentUsername').classList.add('input-error');
+                } else {
+                    document.getElementById('studentUsername').classList.remove('input-error');
+                }
+                if (password === '') {
+                    document.getElementById('studentPassword').classList.add('input-error');
+                } else {
+                    document.getElementById('studentPassword').classList.remove('input-error');
+                }
+                showValidationError('Please fill in all fields');
+                return;
+            }
+            
+            // Check if username already exists in Supabase
+            const { data: existingUsers } = await supabase
+                .from('users')
+                .select('username')
+                .eq('username', username);
+            
+            const { data: existingStudents } = await supabase
+                .from('students')
+                .select('username')
+                .eq('username', username);
+            
+            if ((existingUsers && existingUsers.length > 0) || (existingStudents && existingStudents.length > 0)) {
+                showValidationError('Username already exists');
+                return;
+            }
+            
+            document.getElementById('studentName').classList.remove('input-error');
+            document.getElementById('studentEmail').classList.remove('input-error');
+            document.getElementById('studentUsername').classList.remove('input-error');
+            document.getElementById('studentPassword').classList.remove('input-error');
+            
+            const currentUser = JSON.parse(localStorage.getItem('currentUser'));
+            
+            // Save to Supabase
+            const { data, error } = await supabase
+                .from('students')
+                .insert([{ 
+                    name: name,
+                    email: email,
+                    username: username,
+                    password: password,
+                    teacher_id: currentUser.id
+                }]);
+            
+            if (error) {
+                showValidationError('Error adding student: ' + error.message);
+                return;
+            }
+            
+            // Reload students
+            await loadStudents();
+            
+            // Update total students count
+            const currentCount = parseInt(document.getElementById('totalStudentsCount').textContent);
+            document.getElementById('totalStudentsCount').textContent = currentCount + 1;
+            
+            showValidationSuccess('Student added successfully!');
+            
+            nameInput.value = '';
+            emailInput.value = '';
+            usernameInput.value = '';
+            passwordInput.value = '';
+        }
+        
+        function deleteStudent(id) {
+            showCustomConfirm('Are you sure you want to delete this student?', async function() {
+                // Delete from Supabase
+                const { error } = await supabase
+                    .from('students')
+                    .delete()
+                    .eq('id', id);
+                
+                if (error) {
+                    showValidationError('Error deleting student: ' + error.message);
+                    return;
+                }
+                
+                // Remove from student section
+                const studentElement = document.getElementById('student-' + id);
+                if (studentElement) {
+                    studentElement.remove();
+                }
+                
+                // Remove from attendance section
+                const attendanceItem = document.getElementById('attendance-' + id);
+                if (attendanceItem) {
+                    attendanceItem.remove();
+                }
+                
+                // Update total students count
+                const currentCount = parseInt(document.getElementById('totalStudentsCount').textContent);
+                document.getElementById('totalStudentsCount').textContent = Math.max(0, currentCount - 1);
+            });
+        }
+        
+        function generateReport() {
+            document.getElementById('printTotalStudents').textContent = document.getElementById('totalStudentsCount').textContent;
+            document.getElementById('printPresentCount').textContent = document.getElementById('presentCount').textContent;
+            document.getElementById('printAbsentCount').textContent = document.getElementById('absentCount').textContent;
+            document.getElementById('printReportDate').textContent = document.getElementById('reportDate').value;
+            
+            showValidationSuccess('Report ready! Use browser print (Ctrl+P) to save as PDF.');
+            
+            setTimeout(function() {
+                window.print();
+            }, 500);
+        }
+        
+        function showSection(sectionName) {
+            // Hide all sections
+            document.getElementById('student-section').style.display = 'none';
+            document.getElementById('attendance-section').style.display = 'none';
+            document.getElementById('report-section').style.display = 'none';
+            
+            // Remove active class from all sidebar links
+            const links = document.querySelectorAll('.sidebar-menu li a');
+            links.forEach(function(link) {
+                link.classList.remove('active');
+            });
+            
+            // Show selected section
+            document.getElementById(sectionName + '-section').style.display = 'block';
+            
+            // Add active class to clicked link
+            event.target.classList.add('active');
+            
+            // Update sidebar title
+            const titles = {
+                'student': 'Student Management',
+                'attendance': 'Attendance',
+                'report': 'Attendance Reports'
+            };
+            document.getElementById('pageTitle').textContent = titles[sectionName];
+            
+            // Set current date for attendance section
+            if (sectionName === 'attendance') {
+                const today = new Date();
+                const month = today.getMonth() + 1;
+                const day = today.getDate();
+                const year = today.getFullYear();
+                document.getElementById('attendanceDate').value = month + '/' + day + '/' + year;
+            }
+            
+            // Set current date for report section
+            if (sectionName === 'report') {
+                const today = new Date();
+                const month = today.getMonth() + 1;
+                const day = today.getDate();
+                const year = today.getFullYear();
+                document.getElementById('reportDate').value = month + '/' + day + '/' + year;
+            }
+        }
+        
+        function showValidationError(message) {
+            const errorDiv = document.getElementById('validationError');
+            const messageSpan = document.getElementById('validationMessage');
+            const icon = document.getElementById('validationIcon');
+            
+            messageSpan.textContent = message;
+            icon.textContent = '!';
+            icon.style.backgroundColor = '#dc3545';
+            errorDiv.style.display = 'flex';
+            
+            setTimeout(function() {
+                errorDiv.style.display = 'none';
+            }, 3000);
+        }
+        
+        function showValidationSuccess(message) {
+            const errorDiv = document.getElementById('validationError');
+            const messageSpan = document.getElementById('validationMessage');
+            const icon = document.getElementById('validationIcon');
+            
+            messageSpan.textContent = message;
+            icon.textContent = '✓';
+            icon.style.backgroundColor = '#28a745';
+            errorDiv.style.display = 'flex';
+            
+            setTimeout(function() {
+                errorDiv.style.display = 'none';
+            }, 3000);
+        }
+        
+        // Custom confirmation dialog
+        let confirmCallback = null;
+        
+        function showCustomConfirm(message, onConfirm) {
+            const confirmDiv = document.getElementById('customConfirm');
+            const messageDiv = document.getElementById('confirmMessage');
+            const cancelBtn = document.getElementById('confirmCancel');
+            const deleteBtn = document.getElementById('confirmDelete');
+            
+            messageDiv.textContent = message;
+            confirmCallback = onConfirm;
+            confirmDiv.classList.add('show');
+            
+            cancelBtn.onclick = function() {
+                confirmDiv.classList.remove('show');
+                confirmCallback = null;
+            };
+            
+            deleteBtn.onclick = function() {
+                confirmDiv.classList.remove('show');
+                if (confirmCallback) {
+                    confirmCallback();
+                    confirmCallback = null;
+                }
+            };
+        }
+        
+        function enableEdit(button) {
+            const textbox = button.closest('.student-textbox');
+            textbox.contentEditable = 'true';
+            textbox.focus();
+        }
+    </script>
+</body>
+</html>
